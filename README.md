@@ -384,13 +384,14 @@ track of all free and used page zero locations.
      often used by SYS calls or by the new opcodes implemented in
      recent roms.
 
-  *  Since the DEV7 rom offers a true 16 bits stack pointer, GLCC-2.0
+  *  The compiler also defines a sixteen bit stack pointer `SP`.
+     Since the DEV7 rom offers a true 16 bits stack pointer, GLCC-2.0
      makes `SP` equal to `vSP`, allowing the use of efficient opcodes
      to access non-register local variables.
 
 The function prologue first saves `vLR` and constructs a stack frame
 by adjusting `SP`. It then saves the callee-saved registers onto the
-stack.  Nonleaf functions save 'vLR' in the stack frame and copy the
+stack.  Nonleaf functions save `vLR` in the stack frame and copy the
 argument passed in a registers to their final location. In contrast,
 leaf functions keep arguments passed in registers where they are
 because these registers are no longer needed for further calls.  In

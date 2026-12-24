@@ -42,6 +42,12 @@ args.onload.append('_map128ksetup')
 # code that switches banks to access the framebuffer.
 args.opts.append('MAP128K')
 
+# Place runtime and SYS function in low memory by default
+#  pragma glcc lomem("rt_*.s", "_*@*")
+#  pragma glcc lomem("*.s", "SYS_*")
+pragma_lomem("rt_*.s", "_*@*")
+pragma_lomem("*.s", "SYS_*")
+
 # Warn if the rom is not marked as compatible with this map
 if not "may_work_with_map128k" in rominfo:
     warning(f"The specified ROM may not support map128k")

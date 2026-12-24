@@ -14,8 +14,10 @@
 #pragma glcc lomem("core.c", "*")
 #pragma glcc lomem("*", "memset")
 #pragma glcc lomem("*", "memcpy")
-#pragma glcc lomem("*", "SYS_*")
+/* These two now happen automatically with map=128k.
 #pragma glcc lomem("rt_*.s", "_*@*")
+#pragma glcc lomem("*.s", "SYS_*")
+*/
 
 #pragma glcc onload("mscp_onload")
 

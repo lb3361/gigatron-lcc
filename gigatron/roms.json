@@ -47,7 +47,6 @@
 		"has_SYS_CopyMemory" :          { "addr" : "0xe9", "cycs" : 80  },
 		"has_SYS_CopyMemoryExt" :       { "addr" : "0xec", "cycs" : 100 },
 		"has_SYS_ScanMemory" :          { "addr" : "0xe6", "cycs" : 50  },
-		"has_SYS_ScanMemoryExt" :       { "addr" : "0xe3", "cycs" : 50  },
 		"has_at67_SYS_Multiply_s16" :   { "addr" : "0x9e", "cycs" : 66  },
 		"has_at67_SYS_Divide_s16" :     { "addr" : "0xa1", "cycs" : 80  },
 		"info" : "compiles for the canonical ROMv6"
@@ -87,5 +86,12 @@
 		"has_SYS_Divide_u16" :          { "addr" : "0xa1", "cycs" : 34  },
 		"has_SYS_DoubleDabble" :        { "addr" : "0xe0", "cycs" : 34  },
 		"info" : "compiles for lb3361's DEV7ROMs"
+	      },
+
+    "exp7"  : { "cpu" : 7,
+		"inherits" : "dev7",
+		"has_BANK" : 1,
+		"has_SYS_CopyMemoryExt2" :      { "addr" : "0xdd", "cycs" : 100 },
+		"info" : "for dev7 development experiments"
 	      }
 }

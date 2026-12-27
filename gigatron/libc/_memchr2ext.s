@@ -61,7 +61,7 @@ def scope():
         LD(R11);ST(R10+1);_MOVW(R12,R11)
         label('__memchr2ext');   # R8=bank R9=d, R10=c0c1, R11=len
         PUSH();
-        LD(R10);STW('sysArgs2')
+        LDW(R10);STW('sysArgs2')
         LDW(R9);STW('sysArgs0');ADDW(R11);STW(R12)
         m_prepScanMemoryExt()
         label('.loop')

@@ -72,14 +72,16 @@ void fatal(const char *fmt, ...)
 /* ----------------------------------------------- */
 
 
+#define RAMBITS 17  /* 15 to 19 */
+
 struct cpustate_s { // TTL state that the CPU controls
   uint16_t PC;
   uint8_t IR, D, AC, X, Y, OUT, undef;
 };
 
-uint8_t ROM[1<<16][2], RAM[1<<17], IN=0xff;
+uint8_t ROM[1<<16][2], RAM[1<<RAMBITS], IN=0xff;
 uint8_t CTRL;
-uint32_t bank = 0x8000; /* default to 64k for rom<4 */
+uint32_t bank = (RAMBITS>15) ? 0x8000 : 0; /* default to 64k for rom<4 */
 long long t;
 
 uint8_t pfx;
@@ -129,7 +131,16 @@ CpuState cpuCycle(const CpuState S)
   if (W) {
     if (bus == 1) {
       CTRL = lo;
-      bank = (CTRL & 0xc0) << 9;
+#if RAMBITS < 17
+      RAM[xaddr] = (uint8_t)t;  /* random: no expansion */
+#else
+      bank = (CTRL & 0xc0) << 9;            /* 128k+ */
+#endif
+#if RAMBITS >= 19
+      bank |= ((CTRL & 0x30) ^ 0x30) << 13; /* 512k */
+#elif RAMBITS >= 18
+      bank |= ((CTRL & 0x10) ^ 0x10) << 13; /* 256k */
+#endif
     } else
       RAM[xaddr] = B; // Random Access Memory
   }
@@ -895,6 +906,7 @@ int disassemble(word addr, char **pm, char *operand)
         case 0x50:  *pm = "BLT";   goto operxbr;
         case 0x53:  *pm = "BGE";   goto operxbr;
         case 0x56:  *pm = "BLE";   goto operxbr;
+        case 0x61:  *pm = "BANK";  return 2;       /* v7 */
         case 0x63:  *pm = "DOKEI"; goto operx16r;  /* v7 */
         case 0x72:  *pm = "BNE";   goto operxbr;
         case 0x7d:  *pm = "RESET"; return 2;       /* v7 */
@@ -1049,6 +1061,7 @@ void print_trace(CpuState *S)
     fprintf(stderr, "\n\t sysFn=%04x sysArgs=%02x", deek(sysFn), peek(sysArgs0));
     for(i=1; i<=7; i++)
       fprintf(stderr, " %02x", peek(sysArgs0+i));
+    fprintf(stderr, " ctrlBits=%02x", peek(0x1f8));
   }
   if (strchr(trace, 'r')) {
     int i;

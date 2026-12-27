@@ -1330,6 +1330,9 @@ def FILL():
 def BLIT():
     emit_op("BLIT_v7")
 @vasm
+def BANK():
+    emit_op("BANK_v7")
+@vasm
 def DOKEI(d):
     d = int(v(d))
     if args.cpu == 6:
@@ -2805,7 +2808,7 @@ def process_magic_list(s, head_module, head_addr):
                 for frag in m.code:
                     if frag.name == s and frag.cseg == 'DATA':
                         break
-                if not frag or frag.size < 4 or frag.align < 2:
+                if not frag or frag.size < 4 or not frag.align or frag.align < 2:
                     return warning(f"ignoring magic symbol '{s}' in {m.fname} (wrong type)")
                 doke_gt1(cons_addr + 2, deek_gt1(head_addr))
                 doke_gt1(head_addr, cons_addr)

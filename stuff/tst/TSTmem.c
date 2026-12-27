@@ -6,10 +6,7 @@
 
 
 char has_expander;
-char has_512krom;
-char has_64k;
-char has_128k;
-char has_512k;
+int  ctrlmask;
 int  memsize;
 
 #define videoModeB (*(char*)0xa)
@@ -17,11 +14,11 @@ int  memsize;
 
 #define VERBOSE 1
 
+
 void probe_ram()
 {
-	has_expander = (ctrlBits_v5 != 0);
-	has_512krom =  (videoModeB & 0xfc == 0xfc);
-	has_64k =      (memSize == 0);
+	ctrlmask = _membank_ctrlmask();
+	has_expander = (ctrlBits_v5 != 0) && (ctrlmask != 0xff);
 
 	// double check expander (reset memory detection bug)
 	if (has_expander) {
@@ -33,34 +30,14 @@ void probe_ram()
 		SYS_ExpanderControl(0x7c);    // back to default
 	}
 	
-	// check for 128k
+	memsize = (memSize) ? memSize/4 : 64;
 	if (has_expander) {
-		SYS_ExpanderControl(0xbc);    // set bank 2
-		hSysArgs4 = sysArgs4 ^ 0xaa;
-		if (hSysArgs4 != sysArgs4)
-			has_128k = 1;
-		hSysArgs4 = sysArgs4 ^ 0xaa;
-		SYS_ExpanderControl(0x7c);    // back to default
+		int r;
+		memsize = 32;
+		for (r = 0x10; (char)r; r <<= 1)
+			if (! (ctrlmask & r))
+				memsize *= 2;
 	}
-	// check for 512k
-	if (has_expander && has_512krom) { // only!
-		SYS_ExpanderControl(0xf8f0); // select bank 15
-		hSysArgs4 = 0xaa;
-		SYS_ExpanderControl(0x58f0); // select bank 5
-		hSysArgs4 = 0x55;
-		SYS_ExpanderControl(0xf8f0); // select bank 15
-		has_512k = (hSysArgs4 == 0xaa);
-		SYS_ExpanderControl(0x00f0); // back to default
-	}
-
-	if (has_512k)
-		memsize = 512;
-	else if (has_128k)
-		memsize = 128;
-	else if (has_64k)
-		memsize = 64;
-	else
-		memsize = memSize / 4;
 }
 
 
@@ -89,15 +66,15 @@ void test_upper(char seed,  int bank)
 
 void set_bank(char bank)
 {
-	if (has_512k && (bank == 0 || bank >= 4)) {
-		// map desired bank onto classic bank 0
-		SYS_ExpanderControl(0x00f0 | ((bank & 15) << 12));
-		bank = 0;
-	}
+	int code = 0x3c ^ ((bank & 0x3) << 6) ^ ((bank & 0xc) << 2);
+#if has_SYS_Bank()
+	SYS_Bank(code);
+#else
 	if (has_expander) {
-		// set classic bank
-		SYS_ExpanderControl(0x3c | ((bank & 3) << 6));
+		code = ((ctrlBits_v5 ^ code) & ctrlmask) ^ code;
+		SYS_ExpanderControl(code);
 	}
+#endif
 }
 
 

@@ -68,6 +68,12 @@ def scope():
 
     
     # ----------------------------------------
+    # int SYS_Bank(unsigned int c);
+    # -- Not a sys call but a stub for the BANK opcode.
+    #    Emulate the BANK opcode when not available.
+    #    Implementation is in _membank.s
+
+    # ----------------------------------------
     # unsigned int SYS_Random(void);
     def code0():
         nohop()
@@ -260,6 +266,8 @@ def scope():
     module(name='sys_sprite6xy.s',
            code=[('EXPORT', 'SYS_Sprite6xy'),
                  ('CODE', 'SYS_Sprite6xy', code) ] )
+
+
 
 # execute    
 scope()

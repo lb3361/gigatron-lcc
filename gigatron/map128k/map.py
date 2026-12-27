@@ -1,14 +1,15 @@
 
 def map_describe():
-    print('''  Memory map '128k' targets Gigatrons equipped with a 128k
-  board with either a hardware patch or a special ROM that forces the
-  framebuffer to reside in banks 0 or 1.
+    print('''  Memory map '128k' targets Gigatrons equipped with a
+    ram expansion board with either a hardware patch or a special
+    ROM that forces the framebuffer to reside in banks 0 or 1.
 
-  This map sets up the video buffer in pages 0x82 to 0x8d and selects bank 2.
-  Because of either the hardware patch or the special ROM, the pixels are
-  located in bank 1 while the vCPU sees bank 2. Program code and data can
-  then use the entire 64k addressable by the Gigatron CPU.
-''')
+    This map sets up the video buffer in pages 0x82 to 0x8d and
+    selects bank 2.  Because of either the hardware patch or the
+    special ROM, the pixels are located in bank 1 while the vCPU sees
+    bank 2. Program code and data can then use the entire 64k
+    addressable by the Gigatron CPU.
+    ''')
 
 # Note: this map compiles a small stub in 0x200 that checks that the
 # memory is sufficient. It avoids loading anything in 0x8200-0x8240 to

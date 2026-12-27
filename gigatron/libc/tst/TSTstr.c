@@ -23,6 +23,16 @@ const char *nullp(const char *s)
 	return (s) ? s : "(null)";
 }
 
+/* The following can be used to test memchr2ext instead of memchr2
+ * #include <gigatron/libc.h>
+ * #define strchr mystrchr
+ * char *strchr(const char *s, int i) {
+ *	char *p = __memchr2ext(0x7c, s,(char)i,0xffff);
+ *	if (*p) return p;
+ *	return 0;
+ * }
+ */
+
 int main()
 {
 	char *s;

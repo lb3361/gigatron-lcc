@@ -1,11 +1,12 @@
 
 def map_describe():
-    print('''  Memory map '512k' targets Gigatrons equipped with the 512k board.
+    print(''' Memory map '512k' targets Gigatrons with the CPLD-based
+    512k board of (https://forum.gigatronttl.eu/viewtopic.php?t=343).
 
-  Thanks to the video snooping capabilities of the 512k board, the
-  video buffer is displaced into banks 12 to 15 depending on the
-  chosen video mode. Code and data can then use the entire 64k
-  addressable by the Gigatron CPU.
+  Thanks to the video snooping capabilities of this board, the video
+  buffer is displaced into banks 12 to 15 depending on the chosen
+  video mode. Code and data can then use the entire 64k addressable by
+  the Gigatron CPU.
 
   Overlay 'lo' limits code and data to memory below 0x8000 allowing
   the code to remap the range 0x8000-0xffff without risk.  Overlays

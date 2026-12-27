@@ -26,67 +26,120 @@ def scope():
                  ('PLACE', '_membank_save', 0x0200, 0x7fff) ] )
 
 
+    if 'has_BANK' in rominfo:
+        def code_ctrlmask():
+            nohop()
+            label('_membank_ctrlmask')
+            LDWI('ctrlMask_v7');PEEK();RET()
+        module(name='_membank_ctrlmask.s',
+            code=[('EXPORT','_membank_ctrlmask'),
+                  ('CODE','_membank_ctrlmask',code_ctrlmask) ] )
+    else:
+        def code_ctrlmask():
+            nohop()
+            label('_membank_ctrlmask')
+            label('.savx',pc()+1)
+            LDI(0xff);RET()
+            label('.init')
+            LDWI(ctrlBits_v5);PEEK();ST(T0);_BEQ('.initr')
+            # -- expander present. assume 128k, test 512k
+            #    address 0x8200 will not touch this nohop code.
+            _MOVIW('SYS_ExpanderControl_v4_40','sysFn')
+            LDWI(0x8200);STW(T1);PEEK();ST(T0+1)
+            LD(T0);XORI(0x20);SYS(40);_PEEKV(T1);XORI(0xff);POKE(T1)
+            LD(T0);SYS(40);_PEEKV(T1);XORW(T0+1);ST(T0+1) # zero if 512k
+            LD(T0);XORI(0x20);SYS(40);_PEEKV(T1);XORI(0xff);POKE(T1)
+            LD(T0);SYS(40)
+            _MOVIW('.savx', T1)
+            LDI(0x3c);POKE(T1)
+            LD(T0+1);_BNE('.initr')
+            LDI(0x0f);POKE(T1)
+            label('.initr')
+            RET()
+        def code_ctrlmask_magic():
+            label('__glink_magic_init')
+            words('.init', 0)
+        module(name='_membank_ctrlmask.s',
+               code=[('EXPORT','_membank_ctrlmask'),
+                     ('CODE','_membank_ctrlmask',code_ctrlmask),
+                     ('PLACE', '_membank_ctrlmask', 0x0200, 0x7fff),
+                     ('DATA','__glink_magic_init',code_ctrlmask_magic, 4, 2) ] )
+
     def code_restore():
         nohop()
-        if cons_128k:
-            label('_membank_set_program_bank')
-            LDI(0x80);_BRA('.r0')
-            label('_membank_set_framebuffer_bank')
-            LDI(0x40);label('.r0');STW(R8)
+        label('SYS_Bank')
         label('_membank_restore')
-        _MOVIW('SYS_ExpanderControl_v4_40','sysFn')
-        LDWI(ctrlBits_v5);PEEK();_BEQ('.ret')
-        XORW(R8);ANDI(0x3f);XORW(R8);LD(vACL);SYS(40)
+        if 'has_BANK' in rominfo:
+            LDW(R8);BANK()
+        else:
+            PUSH();_CALLJ('_membank_ctrlmask');POP();STW(T0)
+            _MOVIW('SYS_ExpanderControl_v4_40','sysFn')
+            LDWI('ctrlBits_v5');PEEK();_BEQ('.ret')
+            STW(T1);XORW(R8);ANDW(T0);XORW(R8);SYS(40);LDW(T1)
         label('.ret')
         RET()
 
-    module(name='_membank_restore.s',
-           code=[('EXPORT','_membank_restore'),
-                 ('EXPORT','_membank_set_program_bank') if cons_128k else ('NOP',),
-                 ('EXPORT','_membank_set_framebuffer_bank') if cons_128k else ('NOP',),
-                 ('CODE','_membank_restore',code_restore),
-                 ('PLACE', '_membank_restore', 0x0200, 0x7fff) ] )
+    module(name='sys_bank.s',
+           code=[('EXPORT', 'SYS_Bank'),
+                 ('EXPORT', '_membank_restore'),
+                 ('IMPORT', '_membank_ctrlmask') if not "has_BANK" in rominfo else ('NOP',),
+                 ('CODE',  'SYS_Bank', code_restore),
+                 ('PLACE', 'SYS_Bank', 0x0200, 0x7fff) ] )
 
-    if not cons_128k:
+
+    # ------------------------------------------------------------
+    # FRAMEBUFFER AND PROGRAM BANKS
+    # ------------------------------------------------------------
+
+    def dobank0():
+        if 'has_BANK' in rominfo:
+            BANK(); RET()
+        else:
+            _BRA('.dobank1')
+    def dobank1():
+        if 'has_BANK' in rominfo:
+            BANK(); RET()
+        elif args.cpu >= 6:
+            label('.dobank1');STW(R8);JNE('SYS_Bank')
+        else:
+            label('.dobank1');STW(R8);PUSH();_CALLJ('SYS_Bank');POP();RET()
+
+    if cons_512k:
+        def code_set_program_bank():
+            label('_membank_set_program_bank')
+            LDI(0x7c);dobank1()
+        def code_set_framebuffer_bank():
+            label('_membank_set_framebuffer_bank')
+            error("_membank_set_framebuffer_bank() cannot work with -map=512k")
+            RET()
+        module(name='_membank_set_program_bank.s',
+               code=[('EXPORT','_membank_set_program_bank'),
+                     ('IMPORT','SYS_Bank') if not 'has_BANK' in rominfo else ('NOP',),
+                     ('CODE','_membank_set_program_bank', code_set_program_bank) ] )
+        module(name='_membank_set_framebuffer_bank',
+               code=[('EXPORT','_membank_set_framebuffer_bank'),
+                     ('CODE','_membank_set_framebuffer_bank', code_set_framebuffer_bank) ] )
+    elif cons_128k:
+        def code_set_framebuffer_bank():
+            label('_membank_set_program_bank')
+            LDI(0xbc);dobank0()
+            label('_membank_set_framebuffer_bank')
+            LDI(0x7c);dobank1()
+        module(name='_membank_set_framebuffer_bank',
+               code=[('EXPORT','_membank_set_program_bank'),
+                     ('EXPORT','_membank_set_framebuffer_bank'),
+                     ('IMPORT','SYS_Bank') if not 'has_BANK' in rominfo else ('NOP',),
+                     ('CODE','_membank_set_framebuffer_bank', code_set_framebuffer_bank) ] )
+    else:
         def code_set_framebuffer_bank():
             label('_membank_set_program_bank')
             label('_membank_set_framebuffer_bank')
             RET()
-
         module(name='_membank_set_framebuffer_bank',
-               code=[('EXPORT','_membank_set_program_bank'),
-                     ('EXPORT','_membank_set_framebuffer_bank'),
-                     ('CODE','_membank_set_bank', code_set_framebuffer_bank) ] )
+           code=[('EXPORT','_membank_set_program_bank'),
+                 ('EXPORT','_membank_set_framebuffer_bank'),
+                 ('CODE','_membank_set_framebuffer_bank', code_set_framebuffer_bank) ] )
 
-    def code_set():
-        nohop()
-        label('_membank_set')
-        _MOVIW('SYS_LSRW2_52','sysFn')
-        LDW(R8-1);SYS(52);ANDI(0xc0);STW(R8)
-        if args.cpu >= 6:
-            JGE('_membank_restore')
-        else:
-            PUSH();_CALLJ('_membank_restore');POP();RET()
-            
-    module(name='_membank_set.s',
-           code=[('EXPORT','_membank_set'),
-                 ('IMPORT','_membank_restore'),
-                 ('CODE','_membank_set',code_set),
-                 ('PLACE', '_membank_set', 0x0200, 0x7fff) ] )
-
-    def code_get():
-        nohop()
-        label('_membank_get')
-        LDWI(ctrlBits_v5);PEEK()
-        LSLW();LSLW();LD(vACH)
-        RET()
-
-    module(name='_membank_get.s',
-           code=[('EXPORT','_membank_get'),
-                 ('CODE','_membank_get',code_get),
-                 ('PLACE', '_membank_get', 0x0200, 0x7fff) ] )
-
-            
 scope()
 
 # Local Variables:

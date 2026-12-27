@@ -105,6 +105,7 @@ extern __near word vT3_v7;
 
 extern byte videoTable[];
 extern void vReset(void);	     /* v4   */
+extern byte ctrlMask_v7 __at(0x1f4); /* dev7 */
 extern byte vIrqCtx_v7  __at(0x1f5); /* dev7 */
 extern word vIRQ_v5     __at(0x1f6); /* v5a  */
 extern byte ctrlBits_v5 __at(0x1f8); /* v5a  */
@@ -153,6 +154,12 @@ extern int SYS_Fill(unsigned int yyxx, char vv, unsigned int hhww) __quickcall;
 extern int SYS_Blit(unsigned int dydx, unsigned int sysx, unsigned int hhww) __quickcall;
 #define has_SYS_Blit() \
 	(*(char*)vReset == 0x35) /* dev7rom marker */
+
+/* -- SYS_Bank(c) --
+   Set the banking bits of the ctrl byte. Returns previous ctrl byte.
+   Emulated with SYS_ExpanderControl when not present. */
+extern unsigned int SYS_Bank(unsigned int c) __quickcall;
+#define has_SYS_Bank() 1
 
 /* -- SYS_Random -- */
 extern unsigned int SYS_Random(void) __quickcall;

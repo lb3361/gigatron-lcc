@@ -223,12 +223,12 @@ void sim(void)
       } else if (pfx && (S.PC & 0xff) == 1 && (S.PC >> 8) == (RAM[5]+1)) {
         pfx = RAM[5];
       } else if (S.IR == 0xe1 && S.D == 0x1e) { // jmp(Y,[vReturn])
-        vr = t;
+        vr = t - 1;
       } else if (S.IR == 0xe0 && S.D == 0xff && S.Y == RAM[5]) {
         if (vr >= 0)
-          vt[!pfx] += t - vr - 3;
-        else
-          rt = t + 7;
+          vt[!pfx] += t + 8 - vr;
+        else if (S.Y = 2)
+          rt = t + 8;
         vr = -1;
       }
       // commit

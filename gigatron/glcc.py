@@ -242,10 +242,16 @@ def glcc(argv) -> int:
         if hascpu:
             rcc_args.append(f"-cpu={hascpu}")
             glink_args.append(f"-cpu={hascpu}")
+            arg=re.sub(r'[^A-Z0-9_].*$','',str(hascpu).upper())
+            cpp_args.append(f"-D_GLCC_CPU{arg}")
         if hasrom:
             glink_args.append(f"-rom={hasrom}")
+            arg=re.sub(r'[^A-Z0-9_].*$','',str(hasrom).upper())
+            cpp_args.append(f"-D_GLCC_ROM{arg}")
         if hasmap:
             glink_args.append(f"-map={hasmap}")
+            arg=re.sub(r'[^A-Z0-9_].*$','',str(hasmap).upper())
+            cpp_args.append(f"-D_GLCC_MAP{arg}")
 
         # Help and usage
         if len(argv) < 1:
